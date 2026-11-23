@@ -1,0 +1,36 @@
+Projektisuunnitelma
+
+1. Lyhyt selitys: Projekti on pythonin pygame-kirjastolla toteutettu shakkipeli, jossa UI ja logiikka on selvästi erotettu.
+
+2. Vaatimusmäärittely: Nappuloiden tulisi liikkua samalla tavalla ja sääntöjen perusteella, kuin oikeassa shakissa. 
+Koodi on jaettu omiin tiedostoihin, pygame pelinäkymä on selkeä ja koodi käyttää olio-ohjelmointia.
+Koodissa on tarpeelliset virheentarkistukset ja kommentit.
+
+3. Scope:
+
+Pakolliset ominaisuudet:
+    - Nappulat liikkuvat sääntöjen mukaisesti
+    - Linnoitus toimii vain, jos kuningasta ja tornia ei ole siirretty, niiden välissä ei ole nappuloita ja kuningas ei ole, eikä
+    joudu shakkiin linnoituksessa
+    - Sotilaan voi korottaa, jos pääsee vastustajan ensimmäiselle riville
+    
+Mahdolliset ominaisuudet:
+    - Shakkilaudan värin/tyylin muuttaminen
+    - Pienimuotoinen tekoäly, jos sen toteuttaminen ei ole liian vaikea
+
+4. Aikataulutus
+    Viikko 1:
+    Ensimmäisen päivän tai kaksi luen sitä, miten pygame toimii ja palauttelen pythonia mieleeni.
+    Tämän jälkeen aloitan pelin luomisen, ensin luon laudan, nappulat ja mahdollisuuden liikuttaa näitä.
+    Lisään nappuloille säännöt siihen, miten ne voi liikkua ja nappuloiden syöminen.
+
+    Viikko 2:
+    Alan lisämään shakin hieman erikoisempia ominaisuuksia, mutta silti pelille pakollisia toimintoja.
+    Näitä ovat linnoitus, korotus, passant ja logiikka, kun kuningas on shakissa.
+    Jos jää hyvin aikaa yritän kehittää 3. Scopessa mainittuja mahdollisia ominaisuuksia.
+
+5. Tekninen suunnitelma
+Kieli: Python
+Editori: Visual Studio Code
+Moduulit: Pygame
+Versionhallinta: Git ja Github
