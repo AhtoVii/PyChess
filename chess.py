@@ -73,6 +73,15 @@ def move_pawn(pawn_moved, piece_color, row, col, m_row, m_col):
 
     return False
 
+def move_rook(piece_color, row, col, m_row, m_col):
+    row_temp = row
+
+    if col == m_col:
+        while abs(row_temp - m_row) > 0:
+            # JATKA TÄSTÄ
+            row_temp -= 1
+
+
 turn = Turn.WHITE
 
 def move_piece(row, col, m_row, m_col):
