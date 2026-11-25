@@ -52,18 +52,32 @@ def can_move(m_row, m_col, piece_color):
     return board[m_row][m_col] == "--" or piece_color != board[m_row][m_col][0]
 
 def move_pawn(pawn_moved, piece_color, row, col, m_row, m_col):
-    if not pawn_moved:
-        if abs(m_row - row) < 3 and col == m_col:
-            return True
-    else:
-        if abs(m_row - row) < 2:
-            if (col != m_col):
-                square_to_step = board[m_row][m_col]
+    if piece_color == "w" and row < m_row:
+        return False
 
-            if square_to_step[0] != piece_color and square_to_step != "--": 
-                return True
-            else:
+    if piece_color == "b" and row > m_row:
+        return False
+
+    col_diff = abs(m_col - col)
+    row_diff = abs(m_row - row)
+
+    try_capture = col_diff == 1 and row_diff == 1 and piece_color != board[m_row][m_col][0] and board[m_row][m_col] != "--"
+
+    if try_capture:
+        return True
+    
+    if not pawn_moved:
+        if col_diff == 0 and row_diff <= 2:
+            if board[m_row - 1][m_col] != "--" or board[m_row][m_col] != "--":
                 return False
+             
+            return True
+    else:        
+        if col_diff == 0 and row_diff <= 1:
+            if board[m_row][m_col] != "--":
+                return False
+
+            return True
 
     return False
 
