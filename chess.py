@@ -27,7 +27,7 @@ class Position:
         self.col = col
 
 def get_position_by_notation(notation):
-    return Position(LETTERS.index(notation[0]), (abs(int(notation[1]) - 8)))
+    return Position(abs(int(notation[1]) - 8), LETTERS.index(notation[0]))
 
 def draw_board():
     print("  ", end="")
@@ -53,8 +53,8 @@ def draw_board():
         print("---", end="")
     print("-----")
 
-def can_move(pos: Position, piece_color):
-    return board[pos.row][pos.col] == "--" or piece_color != board[pos.row][pos.col][0]
+def can_move(to_pos: Position, piece_color):
+    return board[to_pos.row][to_pos.col] == "--" or piece_color != board[to_pos.row][to_pos.col][0]
 
 def move_pawn(pawn_moved, piece_color, pos: Position, to_pos: Position):
     if piece_color == "w" and pos.row < to_pos.row:
@@ -153,17 +153,18 @@ def king_in_check(king_pos: Position, pawn_moved, piece_color):
             continue
 
         if board[row][col][0] != piece_color:
-            if move_pawn(pawn_moved, piece_color, row, col, king_pos.row, king_pos.col):
+            pos = Position(row, col)
+            if move_pawn(pawn_moved, piece_color, pos, king_pos):
                 return True
-            if move_rook(Position(row, col), king_pos):
+            if move_rook(pos, king_pos):
                 return True
-            if move_bishop(Position(row, col), king_pos):
+            if move_bishop(pos, king_pos):
                 return True
-            if move_knight(Position(row, col), king_pos):
+            if move_knight(pos, king_pos):
                 return True
-            if move_queen(Position(row, col), king_pos):
+            if move_queen(pos, king_pos):
                 return True
-            if move_king(Position(row, col), king_pos):
+            if move_king(pos, king_pos):
                 return True    
 
     return False
@@ -216,13 +217,11 @@ def main():
 
         king_pos = np.where(board == f"{piece_color}K")
 
-        print(pos.row, pos.col, to_pos.row, to_pos.col)
-
         if piece_color != piece[0]:
             print(f"{"Valkoisen" if turn == Turn.WHITE else "Mustan"} vuoro")
             continue
 
-        if can_move(to_pos.row, to_pos.col, piece_color):
+        if can_move(to_pos, piece_color):
             piece_type = piece[1]
 
             if piece_type != "p":
@@ -237,7 +236,7 @@ def main():
                     print("Kuningas on shakissa")
                     continue
 
-                if move_pawn(pawn_moved, piece_color, pos.row, pos.col, to_pos.row, to_pos.col):
+                if move_pawn(pawn_moved, piece_color, pos, to_pos):
                     move_piece(piece, pos, to_pos)
                     continue
                 else:
