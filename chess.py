@@ -226,6 +226,9 @@ turn = Turn.WHITE
 # Lasketaan siirtomäärä
 move_count = 1
 
+# Pelin tulos
+match_result = ""
+
 # Tulosta joka siirron jälkeen
 def print_prompt():
     global move_count
@@ -249,7 +252,7 @@ def move_piece(piece, pos: Position, target: Position):
     move_count += 1
 
 # Tarkista onko siirto sallittu
-def move_if_legal(piece, pos: Position, target: Position, piece_color):
+def is_legal(piece, pos: Position, target: Position, piece_color):
     # Luodaan kopio taulusta, joka palautetaan kun ollaan testattu siirtämistä
     board_before = board.copy()
     try:
@@ -271,13 +274,58 @@ def move_if_legal(piece, pos: Position, target: Position, piece_color):
         # Palautetaan entinen taulu kaikissa tapauksissa
         board[:] = board_before
 
-    # Tehdään siirto
-    move_piece(piece, pos, target)
     return True
+
+def game_over(piece_color):
+    for (row, col), value in np.ndenumerate(board):
+        if board[row][col] == "--" or board[row][col][0] != piece_color:
+            continue
+
+        pos = Position(row, col)
+
+        for (inner_row, inner_col), inner_value in np.ndenumerate(board):
+            if board[inner_row][inner_col] == piece_color:
+                continue
+
+            piece_type = board[row][col][1]
+            inner_pos = Position(inner_row, inner_col)
+            piece = f"{piece_color}{piece_type}"
+
+            if not can_move(inner_pos, piece_color):
+                continue
+
+            if piece_type == "p" and move_pawn(False, piece_color, pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+            elif piece_type == "R" and move_rook(pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+            elif piece_type == "B" and move_bishop(pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+            elif piece_type == "N" and move_knight(pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+            elif piece_type == "Q" and move_queen(pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+            elif piece_type == "K" and move_king(pos, inner_pos):
+                if is_legal(piece, pos, inner_pos, piece_color):
+                    return False
+    return True
+
+
 
 def main():
     while True:
         draw_board()
+
+        piece_color = "w" if turn == Turn.WHITE else "b" 
+
+        if game_over(piece_color):
+            print("Peli ohi!")
+            break
+
         print_prompt()
 
         selected = input()
@@ -288,8 +336,6 @@ def main():
 
         if selected.lower() in EXIT_CODES:
             break
-
-        piece_color = "w" if turn == Turn.WHITE else "b" 
 
         selected = list(selected)
 
@@ -324,6 +370,7 @@ def main():
             continue
 
         if can_move(target, piece_color):
+
             piece_type = piece[1]
 
             if piece_type == "p":
@@ -331,9 +378,11 @@ def main():
                 pawn_moved = False if starting_square == 2 or starting_square == 7 else True
 
                 if move_pawn(pawn_moved, piece_color, pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
                         continue
+                    else:
+                        move_piece(piece, pos, target)
                     continue
                 else:
                     print(f"Ei voi siirtyä ruutuun {square_to_move}")
@@ -341,45 +390,57 @@ def main():
 
             elif piece_type == "R":
                 if move_rook(pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
-                    continue
+                        continue
+                    else:
+                        move_piece(piece, pos, target)
+                    
                 else:
                     print(f"Torni ei voi siirtyä ruutuun {square_to_move}")
                     continue
 
             elif piece_type == "B":
                 if move_bishop(pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
-                    continue
+                        continue
+                    else:
+                        move_piece(piece, pos, target)
+                    
                 else:
                     print(f"Lähettiläs ei voi siirtyä ruutuun {square_to_move}")
                     continue
 
             elif piece_type == "Q":
                 if move_queen(pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
-                    continue
+                        continue
+                    else:
+                        move_piece(piece, pos, target)
                 else:
                     print(f"Kuningatar Ei voi siirtyä ruutuun {square_to_move}")
                     continue
 
             elif piece_type == "N":
                 if move_knight(pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
-                    continue
+                        continue
+                    else:
+                        move_piece(piece, pos, target)
                 else:
                     print(f"Ratsu Ei voi siirtyä ruutuun {square_to_move}")
                     continue
 
             elif piece_type == "K":
                 if move_king(pos, target):
-                    if not move_if_legal(piece, pos, target, piece_color):
+                    if not is_legal(piece, pos, target, piece_color):
                         print("Kuningas on shakissa")
-                    continue
+                        continue
+                    else:
+                        move_piece(piece, pos, target)
                 else:
                     print(f"Kuningas Ei voi siirtyä ruutuun {square_to_move}")
                     continue
