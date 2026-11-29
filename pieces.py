@@ -1,61 +1,111 @@
 import os
+
 import pygame
 import requests
+
 import urls
+from board import SQUARE_SIZE
 
-BACK_ROW = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook']
+# --- Vakiot ---
 PIECE_NAMES = ['queen', 'king', 'rook', 'bishop', 'knight', 'pawn']
+COLORS = ['black', 'white']       # Samassa järjestyksessä kuin urls.image_urls (mustat ensin)
+BG_TOLERANCE = 50                 # Kuinka lähellä taustaväriä oleva pikseli poistetaan (0-255)
 
-# Asetetaan pelin aloituspaikat
-def starting_position(back_y, pawn_y):
-    pieces = BACK_ROW + ['pawn'] * 8 # Luodaan lista, jossa on takarivin nappulat ja 8 sotilasta
+PIECE_SIZE = (90, 90)           # Tavallisen nappulan koko
+PAWN_SIZE = (90, 90)            # Sotilaan koko
+SIDEBAR_SIZE = (45, 45)           # Sivupalkin pienoiskuvan koko
+ASSET_DIR = "chess_assets"
 
-    # Luodaan lista, jossa on nappuloiden sijainnit
-    locations = [(x, back_y) for x in range(8)] + [(x, pawn_y) for x in range(8)]
-    return pieces, locations
+# Kuvan siirtymä ruudun sisällä, jotta nappula on keskellä
+OFFSETS = {}
+DEFAULT_OFFSET = (0, 0)
 
-white_pieces, white_locations = starting_position(0, 1)
-black_pieces, black_locations = starting_position(7, 6)
+# Logiikan nappulakoodit (esim. "wK", "bp") -> kuvien nimet
+COLOR_NAMES = {'w': 'white', 'b': 'black'}
+TYPE_NAMES = {'R': 'rook', 'N': 'knight', 'B': 'bishop', 'Q': 'queen', 'K': 'king', 'p': 'pawn'}
 
-captured_pieces_white, captured_pieces_black = [], []
-
-turn_step = 0 # 0 = valkoinen valitsee nappulan, 1 = valkoinen valitsee kohteen, 2 = musta valitsee nappulan, 3 = musta valitsee kohteen
-selection = 100 # Nappulan indeksi, jota ollaan valitsemassa
-valid_moves =  [] # Lista, johon tallennetaan nappulan mahdolliset siirrot
-
-counter, winner, game_over = 0, '', False # Laskuri, voittaja ja pelin tila
-
-# Ladataan nappuloiden kuvat ja skaalataan ne sopivaan kokoon
-def load_piece(url, size):
-    os.makedirs("chess_assets", exist_ok=True) # Luodaan kansio, johon kuvat tallennetaan, jos sitä ei ole olemassa
-    filename = os.path.join("chess_assets", url.split("/")[-1]) # Luodaan tiedostonimi, johon kuva tallennetaan
-
-    if not os.path.exists(filename): # Jos kuvaa ei ole olemassa, ladataan se
-        with open(filename, "wb") as f: # Avataan tiedosto kirjoitustilassa ja kirjoitetaan siihen kuvan sisältö
-            f.write(requests.get(url).content)
-
-    img = pygame.image.load(filename) # Ladataan kuva Pygameen
-    img.set_colorkey(img.get_at((0, 0))) # Asetetaan kuvan läpinäkyvä väri (ensimmäinen pikseli)
-    return pygame.transform.scale(img, size), pygame.transform.scale(img, (45, 45)) # Palautetaan skaalattu kuva ja pienennetty versio, jota käytetään sivupalkissa
-
-
+# images[(väri, nimi)] = (lautakuva, sivupalkin kuva). Täytetään load_images():lla
 images = {}
 
-# Ladataan kuvat kaikille nappuloille
-for i, (color, name) in enumerate((c, n) for c in ('white', 'black') for n in PIECE_NAMES):
-    size = (75, 75) if name == 'pawn' else (100, 100) # Asetetaan nappulan koko (sotilas on pienempi kuin muut nappulat)
-    images[(color, name)] = load_piece(urls.image_urls[i], size) # Tallennetaan kuvat sanakirjaan, jossa avaimena on (väri, nimi) ja arvona on tuple, jossa on skaalattu kuva ja pienennetty versio
 
-# Piirretään nappulat pelilaudalle ja sivupalkkiin
-def draw_side(screen, color, pieces, locations, active, highlight):
-    for i, (name, (x, y)) in enumerate(zip(pieces, locations)): # Käydään läpi nappulat ja niiden sijainnit
+# --- Kuvien lataus ---
+def download_image(url):
+    """Lataa kuvan kansioon, jos sitä ei ole vielä, ja palauttaa tiedostopolun."""
+    os.makedirs(ASSET_DIR, exist_ok=True)
+    path = os.path.join(ASSET_DIR, url.split("/")[-1])
 
-        offset = (16, 24) if name == 'pawn' else (2, 2) # Asetetaan nappulan kuvan offset, jotta se on keskitetty ruutuun
-        screen.blit(images[(color, name)][0], (x * 100 + offset[0], y * 100 + offset[1])) # Piirretään nappula pelilaudalle
-        if active and selection == i: # Jos nappula on aktiivinen ja valittu, piirretään sen ympärille korostus
-            pygame.draw.rect(screen, highlight, [x * 100 + 1, y * 100 + 1, 100, 100], 2) # Piirretään korostus ruudun ympärille
+    if not os.path.exists(path):
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        with open(path, "wb") as f:
+            f.write(response.content)
+    return path
 
-# Piirretään nappulat pelilaudalle
-def draw_pieces(screen):
-    draw_side(screen, 'white', white_pieces, white_locations, turn_step < 2, 'red')
-    draw_side(screen, 'black', black_pieces, black_locations, turn_step >= 2, 'blue')
+
+def load_svg(path, size):
+    """Lataa SVG-kuvan annettuun kokoon.
+
+    pygame-ce:ssä kuva piirretään suoraan oikeaan kokoon (terävä).
+    Alkuperäisessä pygamessa kuva ladataan SVG:n omassa koossa ja skaalataan (voi näyttää pehmeältä).
+    """
+    if hasattr(pygame.image, "load_sized_svg"):
+        return pygame.image.load_sized_svg(path, size)
+    return pygame.transform.smoothscale(pygame.image.load(path).convert_alpha(), size)
+
+
+def load_piece(url, size):
+    """Palauttaa (lautakuva, sivupalkin kuva) annetusta osoitteesta."""
+    path = download_image(url)
+
+    # SVG-kuvat ovat valmiiksi läpinäkyviä, joten niille ei tarvita taustan poistoa
+    if path.lower().endswith(".svg"):
+        return load_svg(path, size), load_svg(path, SIDEBAR_SIZE)
+
+    img = pygame.image.load(path).convert_alpha()
+
+    # Poistetaan tausta: kaikki pikselit, jotka ovat lähellä vasemman yläkulman väriä, tehdään läpinäkyviksi
+    background = img.get_at((0, 0))
+    tolerance = (BG_TOLERANCE, BG_TOLERANCE, BG_TOLERANCE, 255)
+    mask = pygame.mask.from_threshold(img, background, tolerance)
+    mask.invert()  # Nyt maski kattaa nappulan eikä taustaa
+    img = mask.to_surface(setsurface=img, unsetcolor=(0, 0, 0, 0))
+
+    return pygame.transform.smoothscale(img, size), pygame.transform.smoothscale(img, SIDEBAR_SIZE)
+
+
+def load_images():
+    """Lataa kaikki nappuloiden kuvat. Kutsu kerran pygame.init():n jälkeen."""
+    keys = [(color, name) for color in COLORS for name in PIECE_NAMES]
+    for (color, name), url in zip(keys, urls.image_urls):
+        size = PAWN_SIZE if name == 'pawn' else PIECE_SIZE
+        images[(color, name)] = load_piece(url, size)
+
+
+def image_key(piece):
+    """Muuttaa logiikan nappulakoodin (esim. 'wK') avaimeksi (väri, nimi)."""
+    return COLOR_NAMES[piece[0]], TYPE_NAMES[piece[1]]
+
+
+# --- Piirtäminen ---
+def draw_pieces(screen, grid):
+    """Piirtää kaikki nappulat logiikan pelilaudalta (grid[rivi][sarake], '--' = tyhjä)."""
+    for row in range(8):
+        for col in range(8):
+            piece = grid[row][col]
+            if piece == "--":
+                continue
+
+            color, name = image_key(piece)
+            offset_x, offset_y = OFFSETS.get(name, DEFAULT_OFFSET)
+            screen.blit(images[(color, name)][0],
+                        (col * SQUARE_SIZE + offset_x, row * SQUARE_SIZE + offset_y))
+
+
+def draw_captured(screen, captured_pieces, position, per_row=8):
+    """Piirtää syödyt nappulat pieninä kuvina riveihin."""
+    x0, y0 = position
+    gap = 5
+    for i, piece in enumerate(captured_pieces):
+        x = x0 + (i % per_row) * (SIDEBAR_SIZE[0] + gap)
+        y = y0 + (i // per_row) * (SIDEBAR_SIZE[1] + gap)
+        screen.blit(images[image_key(piece)][1], (x, y))

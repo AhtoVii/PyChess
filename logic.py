@@ -312,6 +312,7 @@ def game_over(piece_color):
             elif piece_type == "K" and move_king(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
                     return False
+
     return True
 
 
@@ -323,7 +324,8 @@ def main():
         piece_color = "w" if turn == Turn.WHITE else "b" 
 
         if game_over(piece_color):
-            print("Peli ohi!")
+            
+            print(f"Peli ohi! Voittaja: {"Valkoinen" if piece_color == "b" else "Musta"}")
             break
 
         print_prompt()
