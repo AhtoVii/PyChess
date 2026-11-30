@@ -98,6 +98,17 @@ def move_pawn(pawn_moved, piece_color, pos: Position, target: Position):
     # Jos tänne asti päästiin jotain meni pieleen
     return False
 
+def try_promote(pos: Position):
+    piece_color, piece_type = board[pos.row][pos.col][0], board[pos.row][pos.col][1]
+
+    if piece_type != "p":
+        return
+
+    if piece_color == "w" and pos.row == 0:
+        board[pos.row][pos.col] = "wQ"
+    elif piece_color == "b" and pos.row == 7:
+        board[pos.row][pos.col] = "bQ"
+
 
 # Siirrä tornia
 def move_rook(pos: Position, target: Position):
@@ -244,6 +255,9 @@ def move_piece(piece, pos: Position, target: Position):
 
     # Vanha ruutu tyhjäksi
     board[pos.row][pos.col] = "--"
+
+    # Korota sotilas kun se saavuttaa vastakkaisen reunan
+    try_promote(target)
 
     # Vuoro vaihtuu
     turn = Turn.BLACK if turn == Turn.WHITE else Turn.WHITE

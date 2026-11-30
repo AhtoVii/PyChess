@@ -11,8 +11,8 @@ PIECE_NAMES = ['queen', 'king', 'rook', 'bishop', 'knight', 'pawn']
 COLORS = ['black', 'white']       # Samassa järjestyksessä kuin urls.image_urls (mustat ensin)
 BG_TOLERANCE = 50                 # Kuinka lähellä taustaväriä oleva pikseli poistetaan (0-255)
 
-PIECE_SIZE = (90, 90)           # Tavallisen nappulan koko
-PAWN_SIZE = (90, 90)            # Sotilaan koko
+PIECE_SIZE = (100, 100)           # Tavallisen nappulan koko
+PAWN_SIZE = (100, 100)            # Sotilaan koko
 SIDEBAR_SIZE = (45, 45)           # Sivupalkin pienoiskuvan koko
 ASSET_DIR = "chess_assets"
 

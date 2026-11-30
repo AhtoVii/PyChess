@@ -1,8 +1,8 @@
 import pygame
 
-import board    # UI: lauta ja korostukset
-import logic    # Pelilogiikka (oma tiedosto, jota ei muokata täällä)
-import pieces   # UI: nappuloiden kuvat ja piirto
+import board
+import logic
+import pieces
 
 pygame.init()
 
@@ -15,7 +15,6 @@ pieces.load_images()
 timer = pygame.time.Clock()
 FPS = 60
 
-# --- UI:n tila (itse pelin tila on logic-moduulissa) ---
 selected = None                      # Valitun nappulan ruutu (logic.Position) tai None
 valid_moves = []                     # Valitun nappulan sallitut kohteet: [(rivi, sarake), ...]
 captured_by = {"w": [], "b": []}     # captured_by["w"] = nappulat, jotka valkoinen on syönyt
@@ -31,22 +30,17 @@ MOVE_RULES = {
     "K": logic.move_king,
 }
 
-
-# --- Liima logiikan ja UI:n välillä ---
 def current_color():
-    """Vuorossa olevan puolen väri ('w' tai 'b'). Luetaan aina logic.turn:stä, koska move_piece vaihtaa sitä."""
     return "w" if logic.turn == logic.Turn.WHITE else "b"
 
 
 def follows_piece_rules(piece, pos, target):
-    """Valitsee nappulatyypin mukaisen sääntöfunktion, samalla tavalla kuin logic.main()."""
     color, kind = piece[0], piece[1]
 
     if not logic.can_move(target, color):
         return False
 
     if kind == "p":
-        # Sama päättely kuin logic.main():ssa: sotilas ei ole liikkunut, jos se on aloitusrivillään
         starting_square = abs(8 - pos.row)
         pawn_moved = starting_square not in (2, 7)
         return logic.move_pawn(pawn_moved, color, pos, target)
@@ -55,13 +49,11 @@ def follows_piece_rules(piece, pos, target):
 
 
 def is_valid_move(pos, target):
-    """Onko siirto pos -> target sallittu (säännöt + kuningas ei jää shakkiin)."""
     piece = logic.board[pos.row][pos.col]
     return follows_piece_rules(piece, pos, target) and logic.is_legal(piece, pos, target, piece[0])
 
 
 def get_valid_moves(pos):
-    """Käy läpi kaikki ruudut ja palauttaa ne, joihin nappula voi siirtyä."""
     moves = []
     for row in range(8):
         for col in range(8):
@@ -71,7 +63,6 @@ def get_valid_moves(pos):
 
 
 def square_from_mouse(mouse_pos):
-    """Hiiren koordinaatit -> logic.Position, tai None jos klikattiin laudan ulkopuolelle."""
     x, y = mouse_pos
     if x >= board.BOARD_SIZE or y >= board.BOARD_SIZE:
         return None
@@ -79,7 +70,6 @@ def square_from_mouse(mouse_pos):
 
 
 def make_move(pos, target):
-    """Tekee siirron, kirjaa syödyn nappulan ja tarkistaa onko peli ohi."""
     global selected, valid_moves, game_over, winner
 
     piece = logic.board[pos.row][pos.col]
@@ -88,6 +78,7 @@ def make_move(pos, target):
         captured_by[piece[0]].append(str(taken))
 
     logic.move_piece(piece, pos, target)  # Tämä vaihtaa myös vuoron
+
     selected, valid_moves = None, []
 
     # Vuoro on nyt vaihtunut: jos uudella pelaajalla ei ole siirtoja, peli on ohi
@@ -98,7 +89,6 @@ def make_move(pos, target):
 
 
 def handle_click(square):
-    """Käsittelee klikkauksen: valitsee nappulan tai siirtää valitun nappulan."""
     global selected, valid_moves
 
     if square is None:
@@ -121,9 +111,7 @@ def handle_click(square):
         selected, valid_moves = None, []
 
 
-# --- Piirtäminen ---
 def draw_sidebar():
-    """Piirtää tilatekstin ja syödyt nappulat sivupalkkiin."""
     x = board.BOARD_SIZE + 25
 
     if game_over:
@@ -140,7 +128,6 @@ def draw_sidebar():
     pieces.draw_captured(screen, captured_by["b"], (x, 360))
 
 
-# --- Pääsilmukka ---
 running = True
 while running:
     for event in pygame.event.get():

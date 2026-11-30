@@ -20,10 +20,10 @@ def draw_board(screen):
         pygame.draw.rect(screen, LIGHT_COLOR, (x, y, SQUARE_SIZE, SQUARE_SIZE))
 
     # Sivupalkki ja yläreuna (piirretään vain kerran, ei jokaisen ruudun jälkeen)
-    pygame.draw.rect(screen, "gray", [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE])
-    pygame.draw.rect(screen, "light gray", [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE], 5)
-    pygame.draw.rect(screen, "gray", [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE])
-    pygame.draw.rect(screen, "light gray", [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE], 5)
+    pygame.draw.rect(screen, DARK_COLOR, [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE])
+    pygame.draw.rect(screen, LIGHT_COLOR, [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE], 5)
+    pygame.draw.rect(screen, DARK_COLOR, [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE])
+    pygame.draw.rect(screen, LIGHT_COLOR, [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE], 5)
 
 
 def draw_highlights(screen, selected, moves, grid):
@@ -46,6 +46,6 @@ def draw_highlights(screen, selected, moves, grid):
             pygame.draw.rect(screen, CAPTURE_COLOR, (x, y, SQUARE_SIZE, SQUARE_SIZE), 4)
 
 
-def draw_text(screen, font, text, position, color="black"):
-    """Piirtää tekstin annettuun kohtaan."""
+# Piirtää tekstin annettuun kohtaan.
+def draw_text(screen, font, text, position, color="white"):
     screen.blit(font.render(text, True, color), position)
