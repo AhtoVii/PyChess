@@ -31,31 +31,6 @@ class Position:
 def get_position_by_notation(notation):
     return Position(abs(int(notation[1]) - 8), LETTERS.index(notation[0]))
 
-# Piirrä taulu
-def draw_board():
-    print("  ", end="")
-    for letter in LETTERS:
-        print("  " + letter, end="")
-    print()
-
-    for letter in LETTERS:
-        print("---", end="")
-    print("-----")
-
-    for i, row in enumerate(board):
-
-        print(NUMS[i], end= " ")
-        print("|", end=" ")
-        for col in row:
-            print(col, end=" ")
-
-        print("|", end="")
-        print()
-
-    for letter in LETTERS:
-        print("---", end="")
-    print("-----")
-
 # Tarkistetaan voiko ruutuun siirtyä
 def can_move(target: Position, piece_color):
     target = board[target.row][target.col]
@@ -75,15 +50,15 @@ def move_pawn(pawn_moved, piece_color, pos: Position, target: Position):
     col_diff = abs(target.col - pos.col)
 
     # Ruutu johon pyritään
-    target = board[target.row][target.col]
+    target_square = board[target.row][target.col]
 
-    # Yritetään syödä
+    # Yritetään syödä normaalisti
     if col_diff == 1 and row_diff == direction:
         # Ruutu ei ole tyhjä ja on vastustajan
-        return target != "--" and target[0] != piece_color
-
+        return target_square != "--" and target_square[0] != piece_color
+        
     # Jos yritetään liikkua eri sarakkeelle, joka on tyhjä
-    if col_diff != 0 or target != "--":
+    if col_diff != 0 or target_square != "--":
         return False
 
     # Liikutaan yksi ruutu eteenpäin
@@ -104,8 +79,11 @@ def try_promote(pos: Position):
     if piece_type != "p":
         return
 
+    # Jos valkoinen sotilas pääsee yläriville
     if piece_color == "w" and pos.row == 0:
         board[pos.row][pos.col] = "wQ"
+
+    # Jos musta pääsee alariville
     elif piece_color == "b" and pos.row == 7:
         board[pos.row][pos.col] = "bQ"
 
@@ -208,7 +186,6 @@ def king_in_check(king_pos: Position, piece_color):
         # Nykyinen sijainti
         pos = Position(row, col)
 
-        # Nappulan tyyppi eli p, R, B...
         piece_type = value[1]
 
         if piece_type == "p":
@@ -231,10 +208,8 @@ def king_in_check(king_pos: Position, piece_color):
     return False
 
 
-# Pidetään koko pelin kirjaa, kumman vuoro on
 turn = Turn.WHITE
 
-# Lasketaan siirtomäärä
 move_count = 1
 
 # Pelin tulos
@@ -259,10 +234,8 @@ def move_piece(piece, pos: Position, target: Position):
     # Korota sotilas kun se saavuttaa vastakkaisen reunan
     try_promote(target)
 
-    # Vuoro vaihtuu
     turn = Turn.BLACK if turn == Turn.WHITE else Turn.WHITE
 
-    # Siirtomäärä kasvaa
     move_count += 1
 
 # Tarkista onko siirto sallittu
@@ -290,17 +263,19 @@ def is_legal(piece, pos: Position, target: Position, piece_color):
 
     return True
 
+class GameResult(Enum):
+    ONGOING = 1
+    CHECKMATE = 2
+    DRAW = 3
+
 def game_over(piece_color):
-    for (row, col), value in np.ndenumerate(board):
+    for (row, col), _ in np.ndenumerate(board):
         if board[row][col] == "--" or board[row][col][0] != piece_color:
             continue
 
         pos = Position(row, col)
 
-        for (inner_row, inner_col), inner_value in np.ndenumerate(board):
-            if board[inner_row][inner_col] == piece_color:
-                continue
-
+        for (inner_row, inner_col), _ in np.ndenumerate(board):
             piece_type = board[row][col][1]
             inner_pos = Position(inner_row, inner_col)
             piece = f"{piece_color}{piece_type}"
@@ -310,160 +285,24 @@ def game_over(piece_color):
 
             if piece_type == "p" and move_pawn(False, piece_color, pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
             elif piece_type == "R" and move_rook(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
             elif piece_type == "B" and move_bishop(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
             elif piece_type == "N" and move_knight(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
             elif piece_type == "Q" and move_queen(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
             elif piece_type == "K" and move_king(pos, inner_pos):
                 if is_legal(piece, pos, inner_pos, piece_color):
-                    return False
+                    return GameResult.ONGOING
 
-    return True
+    if not king_in_check(Position(*np.argwhere(board == f"{piece_color}K")[0]), piece_color):
+        return GameResult.DRAW  # Patitilanne
 
-
-
-def main():
-    while True:
-        draw_board()
-
-        piece_color = "w" if turn == Turn.WHITE else "b" 
-
-        if game_over(piece_color):
-            
-            print(f"Peli ohi! Voittaja: {"Valkoinen" if piece_color == "b" else "Musta"}")
-            break
-
-        print_prompt()
-
-        selected = input()
-
-        if len(selected) < 4 or len(selected) > 5:
-            print("Syötä siirto muodossa: [p]a2a4")
-            continue
-
-        if selected.lower() in EXIT_CODES:
-            break
-
-        selected = list(selected)
-
-        # Jos nappulatyyppiä ei ole annettu, oletetaan että kyseessä on sotilas
-        if len(selected) == 4:
-            selected.insert(0, "p")
-
-        if selected[0] not in ["p", "R", "B", "N", "Q", "K"]:
-            print("Nappulatyyppiä ei tunnistettu")
-            continue
-
-        if selected[1] not in LETTERS or selected[3] not in LETTERS:
-            print("Ruutua ei tunnistettu")
-            continue
-
-        if selected[2] not in [str(n) for n in NUMS] or selected[4] not in [str(n) for n in NUMS]:
-            print("Ruutua ei tunnistettu")
-            continue
-        
-        position = (selected[1], selected[2])
-
-        pos: Position =  get_position_by_notation(position)
-
-        piece = board[pos.row][pos.col]
-
-        square_to_move = (selected[3], selected[4])
-
-        target: Position = get_position_by_notation(square_to_move)
-
-        if piece_color != piece[0]:
-            print(f"{"Valkoisen" if turn == Turn.WHITE else "Mustan"} vuoro")
-            continue
-
-        if can_move(target, piece_color):
-
-            piece_type = piece[1]
-
-            if piece_type == "p":
-                starting_square = abs(8 - pos.row)
-                pawn_moved = False if starting_square == 2 or starting_square == 7 else True
-
-                if move_pawn(pawn_moved, piece_color, pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                    continue
-                else:
-                    print(f"Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "R":
-                if move_rook(pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                    
-                else:
-                    print(f"Torni ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "B":
-                if move_bishop(pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                    
-                else:
-                    print(f"Lähettiläs ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "Q":
-                if move_queen(pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                else:
-                    print(f"Kuningatar Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "N":
-                if move_knight(pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                else:
-                    print(f"Ratsu Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "K":
-                if move_king(pos, target):
-                    if not is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        move_piece(piece, pos, target)
-                else:
-                    print(f"Kuningas Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-        else:
-            print(f"Ei voi siirtyä ruutuun {square_to_move}")
-            continue
-
-if __name__ == "__main__":
-    main()
+    return GameResult.CHECKMATE

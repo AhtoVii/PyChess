@@ -19,7 +19,7 @@ selected = None                      # Valitun nappulan ruutu (logic.Position) t
 valid_moves = []                     # Valitun nappulan sallitut kohteet: [(rivi, sarake), ...]
 captured_by = {"w": [], "b": []}     # captured_by["w"] = nappulat, jotka valkoinen on syönyt
 winner = ""
-game_over = False
+game_over = logic.GameResult.ONGOING  # Peli on käynnissä, tasapeli tai shakkimatti
 
 # Liikesäännöt nappulatyypeittäin (sotilas käsitellään erikseen, koska se tarvitsee lisätietoa)
 MOVE_RULES = {
@@ -83,9 +83,11 @@ def make_move(pos, target):
 
     # Vuoro on nyt vaihtunut: jos uudella pelaajalla ei ole siirtoja, peli on ohi
     next_color = current_color()
-    if logic.game_over(next_color):
-        game_over = True
+    game_over = logic.game_over(next_color)
+    if game_over == logic.GameResult.CHECKMATE:
         winner = "Valkoinen" if next_color == "b" else "Musta"
+    elif game_over == logic.GameResult.DRAW:
+        winner = "Tasapeli"
 
 
 def handle_click(square):
@@ -114,11 +116,13 @@ def handle_click(square):
 def draw_sidebar():
     x = board.BOARD_SIZE + 25
 
-    if game_over:
+    if game_over == logic.GameResult.CHECKMATE:
         status = f"Peli ohi! Voittaja: {winner}"
+    elif game_over == logic.GameResult.DRAW:
+        status = "Peli ohi! Tasapeli"
     else:
         side = "Valkoisen" if current_color() == "w" else "Mustan"
-        status = f"{logic.move_count}. siirto - {side} vuoro"
+        status = f"{(logic.move_count + 1) // 2}. siirto - {side} vuoro"
     board.draw_text(screen, font, status, (x, 25))
 
     board.draw_text(screen, font, "Valkoinen on syönyt:", (x, 120))
@@ -133,7 +137,7 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and not game_over:
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and game_over == logic.GameResult.ONGOING:
             handle_click(square_from_mouse(event.pos))
 
     board.draw_board(screen)
