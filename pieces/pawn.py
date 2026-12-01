@@ -23,19 +23,24 @@ def check_passant(pos: logic.Position, target: logic.Position, piece_color):
     direction = -1 if piece_color == "w" else 1
     return target.row == pos.row + direction and target.col == prev_target.col
 
-def try_promote(pos: logic.Position):
+def can_promote(pos: logic.Position):
     piece_color, piece_type = logic.board[pos.row][pos.col][0], logic.board[pos.row][pos.col][1]
 
     if piece_type != "p":
-        return
+        return False
 
     # Jos valkoinen sotilas pääsee yläriville
     if piece_color == "w" and pos.row == 0:
-        logic.board[pos.row][pos.col] = "wQ"
+        return True
 
     # Jos musta pääsee alariville
     elif piece_color == "b" and pos.row == 7:
-        logic.board[pos.row][pos.col] = "bQ"
+        return True
+    
+def promote(pos: logic.Position, promote_to):
+    piece_color = logic.board[pos.row][pos.col][0]
+
+    logic.board[pos.row][pos.col] = f"{piece_color}{promote_to}"
 
 # Siirrä sotilasta
 def move_pawn(piece_color, pos: logic.Position, target: logic.Position):

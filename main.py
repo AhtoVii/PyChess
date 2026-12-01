@@ -21,6 +21,9 @@ captured_by = {"w": [], "b": []}     # captured_by["w"] = nappulat, jotka valkoi
 winner = ""
 game_over = logic.GameResult.ONGOING  # Peli on käynnissä, tasapeli tai shakkimatti
 
+promotion_pending = None   # (pos, target) kun korotusta odotetaan, muuten None
+promotion_rects = []       # [(pygame.Rect, "Q"), ...] klikkausalueet
+
 def square_from_mouse(mouse_pos):
     x, y = mouse_pos
     if x >= board.BOARD_SIZE or y >= board.BOARD_SIZE:
@@ -96,6 +99,36 @@ def draw_sidebar():
     board.draw_text(screen, font, "Musta on syönyt:", (x, 320))
     piece_images.draw_captured(screen, captured_by["b"], (x, 360))
 
+def draw_promotion_choices():
+    global promotion_rects
+    promotion_rects = []
+
+    if promotion_pending is None:
+        return
+
+    x = board.BOARD_SIZE + 25
+    y = 500
+    color = logic.board[promotion_pending[1].row][promotion_pending[1].col][0]
+
+    board.draw_text(screen, font, "Valitse korotus:", (x, y - 40))
+
+    for i, kind in enumerate(["Q", "R", "B", "N"]):
+        rect = pygame.Rect(x + i * (board.SQUARE_SIZE + 10), y,
+                           board.SQUARE_SIZE, board.SQUARE_SIZE)
+        pygame.draw.rect(screen, (220, 220, 220), rect)
+        screen.blit(piece_images.IMAGES[f"{color}{kind}"], rect)
+        promotion_rects.append((rect, kind))
+
+def handle_promotion_click(mouse_pos):
+    global promotion_pending, game_over, winner
+
+    for rect, kind in promotion_rects:
+        if rect.collidepoint(mouse_pos):
+            pos, target = promotion_pending
+            promotion_pending = None
+            make_move(pos, target, kind)   # tee siirto ja vaihda vuoro
+            return
+
 
 running = True
 while running:
@@ -103,6 +136,8 @@ while running:
         if event.type == pygame.QUIT:
             running = False
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and game_over == logic.GameResult.ONGOING:
+            if promotion_pending:
+                handle_promotion_click(event.pos)
             handle_click(square_from_mouse(event.pos))
 
     board.draw_board(screen)

@@ -67,6 +67,12 @@ def follows_piece_rules(piece, pos, target):
     if kind == "p":
         return pawn.move_pawn(color, pos, target)
 
+    if kind == "K":
+        col_diff = abs(pos.col - target.col)
+        if col_diff == 2 and pos.row == target.row:
+            side = "king" if target.col == 6 else "queen" if target.col == 2 else "" 
+            return king.can_castle(color, side)
+
     return MOVE_RULES[kind](pos, target)
 
 def is_valid_move(pos, target):
@@ -91,13 +97,33 @@ def print_prompt():
     global move_count
     prompt = f"{move_count}. {"Valkoinen->" if turn == Turn.WHITE else "Musta->"}"
     print(prompt, end=" ")
-
+    
 # Liikuta nappulaa
-def move_piece(piece, pos: Position, target: Position):
+def move_piece(piece, pos: Position, target: Position, promote_to="Q"):
     global turn, move_count, previous_move
 
     if piece[1] == "p" and pos.col != target.col and board[target.row][target.col] == "--":
         board[pos.row][target.col] = "--"  # Poistetaan syötävä nappula, jos kyseessä on passant
+
+    if piece[1] == "K" and abs(pos.col - target.col) == 2:
+        king_side = target.col == 6
+        rook_start_col = 7 if king_side else 0
+        rook_target_col = 5 if king_side else 3
+
+        rook = board[target.row][rook_start_col]
+        
+        board[target.row][target.col] = piece
+        board[pos.row][pos.col] = "--"
+
+        board[target.row][rook_target_col] = rook
+        board[target.row][rook_start_col] = "--"
+
+    if piece[1] == "K":
+        king.king_moved[piece[0]] = True
+    elif piece[1] == "R" and pos.col == 0:
+        rook.left_rook_moved[piece[0]] = True
+    elif piece[1] == "R" and pos.col == 7:
+        rook.left_rook_moved[piece[7]] = True
 
     # Asetetaan nappula uuteen ruutuun
     board[target.row][target.col] = piece
@@ -106,7 +132,8 @@ def move_piece(piece, pos: Position, target: Position):
     board[pos.row][pos.col] = "--"
 
     # Korota sotilas kun se saavuttaa vastakkaisen reunan
-    pawn.try_promote(target)
+    if pawn.can_promote(target):
+        pawn.promote(target, promote_to)
 
     # Tallennetaan edellinen siirto
     previous_move = (pos, target)

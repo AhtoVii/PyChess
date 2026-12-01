@@ -1,5 +1,8 @@
 import logic
 
+left_rook_moved = {"w": False, "b": False}
+right_rook_moved = {"w": False, "b": False}
+
 # Siirrä tornia
 def move_rook(pos: logic.Position, target: logic.Position):
     # Jos liikutaan samalla rivillä

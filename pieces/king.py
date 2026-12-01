@@ -1,5 +1,31 @@
 import logic
 import numpy as np
+from pieces import rook
+
+king_moved = {"w": False, "b": False}
+
+
+def can_castle(piece_color, side):
+    row = 7 if piece_color == "w" else 0
+
+    if king_moved[piece_color]:
+        return False
+
+    if side == "king":
+        if rook.right_rook_moved[piece_color]:
+            return False
+
+        if logic.board[row][5] != "--" or logic.board[row][6] != "--":
+            return False
+
+    if side == "queen":
+        if rook.left_rook_moved[piece_color]:
+            return False
+
+        if logic.board[row][1] != "--" or logic.board[row][2] != "--" or logic.board[row][3] != "--":
+            return False
+
+    return True
 
 # Siirrä kuningasta
 def move_king(pos: logic.Position, target: logic.Position):
