@@ -30,33 +30,41 @@ def square_from_mouse(mouse_pos):
         return None
     return logic.Position(y // board.SQUARE_SIZE, x // board.SQUARE_SIZE)
 
-
 def make_move(pos, target):
+    global selected, valid_moves, promotion_pending
+
+    piece = logic.board[pos.row][pos.col]
+
+    if logic.pawn.needs_promotion(piece, target):
+        promotion_pending = (pos, target)
+        selected, valid_moves = None, []
+        return
+
+    finish_move(pos, target)
+
+def finish_move(pos, target, promote_to="Q"):
     global selected, valid_moves, game_over, winner
 
     piece = logic.board[pos.row][pos.col]
     taken = logic.board[target.row][target.col]
-    
+
+    # Syönti (tavallinen tai ohestalyönti)
     if taken != "--":
         captured_by[piece[0]].append(str(taken))
+    elif logic.pawn.check_passant(pos, target, piece[0]):
+        captured_by[piece[0]].append(str(logic.board[pos.row][target.col]))
 
-    elif taken == "--" and piece[1] == "p" and pos.col != target.col:
-        # Tämä on passant-tilanne: nappula syödään
-        taken = logic.board[pos.row][target.col]
-        captured_by[piece[0]].append(str(taken))
-
-    logic.move_piece(piece, pos, target)  # Tämä vaihtaa myös vuoron
+    logic.move_piece(piece, pos, target, promote_to)  # Vaihtaa myös vuoron
 
     selected, valid_moves = None, []
 
-    # Vuoro on nyt vaihtunut: jos uudella pelaajalla ei ole siirtoja, peli on ohi
+    # Vuoro on vaihtunut: tarkista onko uudella pelaajalla siirtoja
     next_color = logic.current_color()
     game_over = logic.game_over(next_color)
     if game_over == logic.GameResult.CHECKMATE:
         winner = "Valkoinen" if next_color == "b" else "Musta"
     elif game_over == logic.GameResult.DRAW:
         winner = "Tasapeli"
-
 
 def handle_click(square):
     global selected, valid_moves
@@ -126,7 +134,7 @@ def handle_promotion_click(mouse_pos):
         if rect.collidepoint(mouse_pos):
             pos, target = promotion_pending
             promotion_pending = None
-            make_move(pos, target, kind)   # tee siirto ja vaihda vuoro
+            finish_move(pos, target, kind)   # tee siirto ja vaihda vuoro
             return
 
 
@@ -138,7 +146,8 @@ while running:
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and game_over == logic.GameResult.ONGOING:
             if promotion_pending:
                 handle_promotion_click(event.pos)
-            handle_click(square_from_mouse(event.pos))
+            else:
+                handle_click(square_from_mouse(event.pos))
 
     board.draw_board(screen)
     piece_images.draw_pieces(screen, logic.board)

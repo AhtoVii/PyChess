@@ -23,6 +23,10 @@ def check_passant(pos: logic.Position, target: logic.Position, piece_color):
     direction = -1 if piece_color == "w" else 1
     return target.row == pos.row + direction and target.col == prev_target.col
 
+
+def needs_promotion(piece, target: logic.Position):
+    return piece[1] == "p" and target.row == (0 if piece[0] == "w" else 7)
+
 def can_promote(pos: logic.Position):
     piece_color, piece_type = logic.board[pos.row][pos.col][0], logic.board[pos.row][pos.col][1]
 
