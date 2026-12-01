@@ -1,166 +1,72 @@
 import logic
 
-# Piirrä taulu
+EXIT_CODES = ["quit", "exit", "leave", "poistu", "lopeta", "sulje"]
+PIECE_TYPES = ["p", "R", "B", "N", "Q", "K"]
+
+def get_position_by_notation(notation):
+    return logic.Position(8 - int(notation[1]), logic.LETTERS.index(notation[0]))
+
 def draw_board():
-    print("  ", end="")
-    for letter in logic.LETTERS:
-        print("  " + letter, end="")
-    print()
+    print("   " + "  ".join(logic.LETTERS))
+    print("-" * 28)
+    for number, row in zip(logic.NUMS, logic.board):
+        print(f"{number} | {' '.join(row)} |")
+    print("-" * 28)
 
-    for letter in logic.LETTERS:
-        print("---", end="")
-    print("-----")
+def parse_move(text):
+    if len(text) == 4:
+        text = "p" + text
+    if len(text) != 5 or text[0] not in PIECE_TYPES:
+        return None
 
-    for i, row in enumerate(logic.board):
-
-        print(logic.NUMS[i], end= " ")
-        print("|", end=" ")
-        for col in row:
-            print(col, end=" ")
-
-        print("|", end="")
-        print()
-
-    for letter in logic.LETTERS:
-        print("---", end="")
-    print("-----")
+    kind, src, dst = text[0], text[1:3], text[3:5]
+    for square in (src, dst):
+        if square[0] not in logic.LETTERS or square[1] not in str(logic.NUMS):
+            return None
+    return kind, get_position_by_notation(src), get_position_by_notation(dst)
 
 def main():
     while True:
         draw_board()
+        color = logic.current_color()
+        side = "Valkoisen" if color == "w" else "Mustan"
 
-        piece_color = "w" if logic.turn == logic.Turn.WHITE else "b" 
-
-        if logic.game_over(piece_color) == logic.GameResult.CHECKMATE:
-            
-            print(f"Peli ohi! Voittaja: {"Valkoinen" if piece_color == "b" else "Musta"}")
+        result = logic.game_over(color)
+        if result == logic.GameResult.CHECKMATE:
+            print("Peli ohi! Voittaja:", "Valkoinen" if color == "b" else "Musta")
             break
-        elif logic.game_over(piece_color) == logic.GameResult.DRAW:
+        if result == logic.GameResult.DRAW:
             print("Peli ohi! Tasapeli")
             break
 
         logic.print_prompt()
+        text = input().strip()
 
-        selected = input()
+        if text.lower() in EXIT_CODES:
+            break
 
-        if len(selected) < 4 or len(selected) > 5:
+        parsed = parse_move(text)
+        if parsed is None:
             print("Syötä siirto muodossa: [p]a2a4")
             continue
 
-        if selected.lower() in logic.EXIT_CODES:
-            break
-
-        selected = list(selected)
-
-        # Jos nappulatyyppiä ei ole annettu, oletetaan että kyseessä on sotilas
-        if len(selected) == 4:
-            selected.insert(0, "p")
-
-        if selected[0] not in ["p", "R", "B", "N", "Q", "K"]:
-            print("Nappulatyyppiä ei tunnistettu")
-            continue
-
-        if selected[1] not in logic.LETTERS or selected[3] not in logic.LETTERS:
-            print("Ruutua ei tunnistettu")
-            continue
-
-        if selected[2] not in [str(n) for n in logic.NUMS] or selected[4] not in [str(n) for n in logic.NUMS]:
-            print("Ruutua ei tunnistettu")
-            continue
-        
-        position = (selected[1], selected[2])
-
-        pos: logic.Position =  logic.get_position_by_notation(position)
-
+        kind, pos, target = parsed
         piece = logic.board[pos.row][pos.col]
 
-        square_to_move = (selected[3], selected[4])
-
-        target: logic.Position = logic.get_position_by_notation(square_to_move)
-
-        if piece_color != piece[0]:
-            print(f"{"Valkoisen" if logic.turn == logic.Turn.WHITE else "Mustan"} vuoro")
+        if piece == "--" or piece[0] != color:
+            print(f"{side} vuoro, valitse oma nappulasi")
+            continue
+        if piece[1] != kind:
+            print("Ruudussa ei ole kyseistä nappulaa")
+            continue
+        if not logic.follows_piece_rules(piece, pos, target):
+            print("Siirto ei ole sallittu")
+            continue
+        if not logic.is_legal(piece, pos, target, color):
+            print("Kuningas jäisi shakkiin")
             continue
 
-        if logic.can_move(target, piece_color):
-
-            piece_type = piece[1]
-
-            if piece_type == "p":
-                starting_square = abs(8 - pos.row)
-                pawn_moved = False if starting_square == 2 or starting_square == 7 else True
-
-                if logic.move_pawn(pawn_moved, piece_color, pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                    continue
-                else:
-                    print(f"Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "R":
-                if logic.move_rook(pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                    
-                else:
-                    print(f"Torni ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "B":
-                if logic.move_bishop(pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                    
-                else:
-                    print(f"Lähettiläs ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "Q":
-                if logic.move_queen(pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                else:
-                    print(f"Kuningatar Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "N":
-                if logic.move_knight(pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                else:
-                    print(f"Ratsu Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-            elif piece_type == "K":
-                if logic.move_king(pos, target):
-                    if not logic.is_legal(piece, pos, target, piece_color):
-                        print("Kuningas on shakissa")
-                        continue
-                    else:
-                        logic.move_piece(piece, pos, target)
-                else:
-                    print(f"Kuningas Ei voi siirtyä ruutuun {square_to_move}")
-                    continue
-
-        else:
-            print(f"Ei voi siirtyä ruutuun {square_to_move}")
-            continue
+        logic.move_piece(piece, pos, target)
 
 if __name__ == "__main__":
     main()
