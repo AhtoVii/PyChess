@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logic
 
 left_rook_moved = {"w": False, "b": False}
@@ -33,5 +35,3 @@ def move_rook(pos: logic.Position, target: logic.Position):
 
     # Kaikki onnistui
     return True
-
-

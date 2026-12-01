@@ -11,12 +11,11 @@ PIECE_NAMES = ['queen', 'king', 'rook', 'bishop', 'knight', 'pawn']
 COLORS = ['black', 'white']       # Samassa järjestyksessä kuin urls.image_urls (mustat ensin)
 BG_TOLERANCE = 50                 # Kuinka lähellä taustaväriä oleva pikseli poistetaan (0-255)
 
-PIECE_SIZE = (100, 100)           # Tavallisen nappulan koko
-PAWN_SIZE = (100, 100)            # Sotilaan koko
+PIECE_SIZE = (100, 100)           # Nappulan koko laudalla
 SIDEBAR_SIZE = (45, 45)           # Sivupalkin pienoiskuvan koko
 ASSET_DIR = "chess_assets"
 
-# Kuvan siirtymä ruudun sisällä, jotta nappula on keskellä
+# Kuvan siirtymä ruudun sisällä, jotta nappula on keskellä: {"pawn": (x, y), ...}
 OFFSETS = {}
 DEFAULT_OFFSET = (0, 0)
 
@@ -26,7 +25,6 @@ TYPE_NAMES = {'R': 'rook', 'N': 'knight', 'B': 'bishop', 'Q': 'queen', 'K': 'kin
 
 # images[(väri, nimi)] = (lautakuva, sivupalkin kuva). Täytetään load_images():lla
 images = {}
-
 
 # --- Kuvien lataus ---
 def download_image(url):
@@ -43,47 +41,50 @@ def download_image(url):
 
 
 def load_svg(path, size):
-    """Lataa SVG-kuvan annettuun kokoon.
-
-    pygame-ce:ssä kuva piirretään suoraan oikeaan kokoon (terävä).
-    Alkuperäisessä pygamessa kuva ladataan SVG:n omassa koossa ja skaalataan (voi näyttää pehmeältä).
-    """
+    """Lataa SVG-kuvan annettuun kokoon (pygame-ce piirtää suoraan teräväksi)."""
     if hasattr(pygame.image, "load_sized_svg"):
         return pygame.image.load_sized_svg(path, size)
     return pygame.transform.smoothscale(pygame.image.load(path).convert_alpha(), size)
 
 
-def load_piece(url, size):
-    """Palauttaa (lautakuva, sivupalkin kuva) annetusta osoitteesta."""
-    path = download_image(url)
-
-    # SVG-kuvat ovat valmiiksi läpinäkyviä, joten niille ei tarvita taustan poistoa
-    if path.lower().endswith(".svg"):
-        return load_svg(path, size), load_svg(path, SIDEBAR_SIZE)
-
-    img = pygame.image.load(path).convert_alpha()
-
-    # Poistetaan tausta: kaikki pikselit, jotka ovat lähellä vasemman yläkulman väriä, tehdään läpinäkyviksi
+def remove_background(img):
+    """Tekee vasemman yläkulman värin kaltaiset pikselit läpinäkyviksi."""
     background = img.get_at((0, 0))
     tolerance = (BG_TOLERANCE, BG_TOLERANCE, BG_TOLERANCE, 255)
     mask = pygame.mask.from_threshold(img, background, tolerance)
-    mask.invert()  # Nyt maski kattaa nappulan eikä taustaa
-    img = mask.to_surface(setsurface=img, unsetcolor=(0, 0, 0, 0))
+    mask.invert()  # Maski kattaa nyt nappulan eikä taustaa
+    return mask.to_surface(setsurface=img, unsetcolor=(0, 0, 0, 0))
 
-    return pygame.transform.smoothscale(img, size), pygame.transform.smoothscale(img, SIDEBAR_SIZE)
+
+def load_piece(url):
+    """Palauttaa (lautakuva, sivupalkin kuva) annetusta osoitteesta."""
+    path = download_image(url)
+
+    # SVG-kuvat ovat valmiiksi läpinäkyviä, joten taustan poistoa ei tarvita
+    if path.lower().endswith(".svg"):
+        return load_svg(path, PIECE_SIZE), load_svg(path, SIDEBAR_SIZE)
+
+    img = remove_background(pygame.image.load(path).convert_alpha())
+    return (pygame.transform.smoothscale(img, PIECE_SIZE),
+            pygame.transform.smoothscale(img, SIDEBAR_SIZE))
 
 
 def load_images():
     """Lataa kaikki nappuloiden kuvat. Kutsu kerran pygame.init():n jälkeen."""
     keys = [(color, name) for color in COLORS for name in PIECE_NAMES]
-    for (color, name), url in zip(keys, urls.image_urls):
-        size = PAWN_SIZE if name == 'pawn' else PIECE_SIZE
-        images[(color, name)] = load_piece(url, size)
+    for key, url in zip(keys, urls.image_urls):
+        images[key] = load_piece(url)
 
 
+# --- Haku ---
 def image_key(piece):
     """Muuttaa logiikan nappulakoodin (esim. 'wK') avaimeksi (väri, nimi)."""
     return COLOR_NAMES[piece[0]], TYPE_NAMES[piece[1]]
+
+
+def get_image(piece, small=False):
+    """Palauttaa nappulan kuvan koodilla (esim. 'wQ'). small=True antaa sivupalkin kuvan."""
+    return images[image_key(piece)][1 if small else 0]
 
 
 # --- Piirtäminen ---
@@ -95,9 +96,8 @@ def draw_pieces(screen, grid):
             if piece == "--":
                 continue
 
-            color, name = image_key(piece)
-            offset_x, offset_y = OFFSETS.get(name, DEFAULT_OFFSET)
-            screen.blit(images[(color, name)][0],
+            offset_x, offset_y = OFFSETS.get(image_key(piece)[1], DEFAULT_OFFSET)
+            screen.blit(get_image(piece),
                         (col * SQUARE_SIZE + offset_x, row * SQUARE_SIZE + offset_y))
 
 
@@ -108,4 +108,4 @@ def draw_captured(screen, captured_pieces, position, per_row=8):
     for i, piece in enumerate(captured_pieces):
         x = x0 + (i % per_row) * (SIDEBAR_SIZE[0] + gap)
         y = y0 + (i // per_row) * (SIDEBAR_SIZE[1] + gap)
-        screen.blit(images[image_key(piece)][1], (x, y))
+        screen.blit(get_image(piece, small=True), (x, y))

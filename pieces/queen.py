@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logic
 from pieces import bishop, rook
 

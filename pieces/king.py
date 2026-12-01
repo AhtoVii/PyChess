@@ -1,9 +1,20 @@
+from __future__ import annotations
+
 import logic
 import numpy as np
 from pieces import rook
 
 king_moved = {"w": False, "b": False}
 
+def square_attacked_after_step(row, col, piece_color):
+    start = logic.board[row][4]
+    logic.board[row][4] = "--"
+    logic.board[row][col] = f"{piece_color}K"
+    try:
+        return king_in_check(logic.Position(row, col), piece_color)
+    finally:
+        logic.board[row][col] = "--"
+        logic.board[row][4] = start
 
 def can_castle(piece_color, side):
     row = 7 if piece_color == "w" else 0
@@ -24,6 +35,12 @@ def can_castle(piece_color, side):
 
         if logic.board[row][1] != "--" or logic.board[row][2] != "--" or logic.board[row][3] != "--":
             return False
+        
+    if king_in_check(logic.Position(row, 4), piece_color):
+        return False
+    
+    pass_col = 5 if side == "king" else 3
+    return not square_attacked_after_step(row, pass_col, piece_color)
 
     return True
 

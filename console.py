@@ -6,6 +6,11 @@ PIECE_TYPES = ["p", "R", "B", "N", "Q", "K"]
 def get_position_by_notation(notation):
     return logic.Position(8 - int(notation[1]), logic.LETTERS.index(notation[0]))
 
+
+def print_prompt():
+    name = "Valkoinen" if logic.turn == logic.Turn.WHITE else "Musta"
+    print(f"{(logic.move_count + 1) // 2}. {name}->", end=" ")
+
 def draw_board():
     print("   " + "  ".join(logic.LETTERS))
     print("-" * 28)
@@ -39,7 +44,7 @@ def main():
             print("Peli ohi! Tasapeli")
             break
 
-        logic.print_prompt()
+        print_prompt()
         text = input().strip()
 
         if text.lower() in EXIT_CODES:

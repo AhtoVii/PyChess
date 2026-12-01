@@ -1,70 +1,81 @@
-
 import pygame
 import logic
 
-WIDTH, HEIGHT = 1280, 800  # Resoluutio
-SQUARE_SIZE = 100  # Ruudun koko
-BOARD_SIZE = SQUARE_SIZE * 8  # Koko pelilaudan koko
+WIDTH, HEIGHT = 1280, 800
+SQUARE_SIZE = 100
+BOARD_SIZE = SQUARE_SIZE * 8
 
 LIGHT_COLOR, DARK_COLOR = (255, 255, 255), (110, 150, 86)
-SELECT_COLOR = "yellow"      # Valitun ruudun reunus
-MOVE_COLOR = "grey"       # Pallo tyhjällä, sallitulla ruudulla
-CAPTURE_COLOR = "red"  # Reunus ruudulla, jossa on syötävä nappula
+SELECT_COLOR = "yellow"     # Valitun ruudun reunus
+MOVE_COLOR = "grey"         # Pallo tyhjällä, sallitulla ruudulla
+CAPTURE_COLOR = "red"       # Rengas syötävän nappulan ympärillä
+SIDE_BAR_COLOR_LIGHT, SIDE_BAR_COLOR_DARK = (140, 140, 140), (50, 50, 50)
 
-SIDE_BAR_COLOR_LIGHT, SIDE_BAR_COLOR_DARK = (140, 140, 140), (50, 50, 50) 
+MOVE_DOT_RADIUS = 16
+CAPTURE_RING_RADIUS = SQUARE_SIZE // 2 - 4
+CAPTURE_RING_WIDTH = 5
+LABEL_MARGIN = 8
 
-# Piirtää tekstin annettuun kohtaan.
+_font = None
+
+
+def get_font():
+    """Luo fontin kerran ensimmäisellä käyttökerralla (pygame.init() on silloin jo kutsuttu)."""
+    global _font
+    if _font is None:
+        _font = pygame.font.Font(None, 36)
+    return _font
+
+
 def draw_text(screen, font, text, position, color="white"):
+    """Piirtää tekstin annettuun kohtaan."""
     screen.blit(font.render(text, True, color), position)
 
-def draw_board(screen):
-    # Piirtää ruudukon ja sivupalkin.
-    screen.fill(DARK_COLOR)
 
-    font = pygame.font.Font(None, 36)
+def square_color(row, col):
+    return LIGHT_COLOR if (row + col) % 2 == 0 else DARK_COLOR
+
+
+def draw_board(screen):
+    """Piirtää laudan, koordinaattimerkinnät ja sivupalkin."""
+    font = get_font()
+
     for row in range(8):
         for col in range(8):
-            x = col * SQUARE_SIZE
-            y = row * SQUARE_SIZE
-            color = LIGHT_COLOR if (row + col) % 2 == 0 else DARK_COLOR
-            pygame.draw.rect(screen, color, (x, y, SQUARE_SIZE, SQUARE_SIZE))
+            rect = (col * SQUARE_SIZE, row * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE)
+            pygame.draw.rect(screen, square_color(row, col), rect)
 
-    # Kirjaimet alarivillä.
+    # Kirjaimet alarivillä ja numerot vasemmassa reunassa.
+    # Merkintä saa vastakkaisen värin kuin ruutu, jonka päällä se on.
     for col, letter in enumerate(logic.LETTERS):
-        x = col * SQUARE_SIZE
-        y = 7 * SQUARE_SIZE
-        color = DARK_COLOR if col % 2 != 0 else LIGHT_COLOR
-        draw_text(screen, font, letter, (x + SQUARE_SIZE - 22, y + SQUARE_SIZE - 25), color=color)
+        color = DARK_COLOR if square_color(7, col) == LIGHT_COLOR else LIGHT_COLOR
+        pos = ((col + 1) * SQUARE_SIZE - 22, BOARD_SIZE - 25)
+        draw_text(screen, font, letter, pos, color)
 
-    # Numerot vasemmassa reunassa.
     for row, number in enumerate(logic.NUMS):
-        x = 0
-        y = row * SQUARE_SIZE
-        color = DARK_COLOR if row % 2 == 0 else LIGHT_COLOR
-        draw_text(screen, font, str(number), (x + 8, y + 8), color=color)
+        color = DARK_COLOR if square_color(row, 0) == LIGHT_COLOR else LIGHT_COLOR
+        draw_text(screen, font, str(number), (LABEL_MARGIN, row * SQUARE_SIZE + LABEL_MARGIN), color)
 
-    # Sivupalkki ja yläreuna (piirretään vain kerran, ei jokaisen ruudun jälkeen)
-    pygame.draw.rect(screen, SIDE_BAR_COLOR_DARK, [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE])
-    pygame.draw.rect(screen, SIDE_BAR_COLOR_LIGHT, [0, BOARD_SIZE, WIDTH, HEIGHT - BOARD_SIZE], 5)
-    pygame.draw.rect(screen, SIDE_BAR_COLOR_DARK, [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE])
-    pygame.draw.rect(screen, SIDE_BAR_COLOR_LIGHT, [BOARD_SIZE, 0, WIDTH - BOARD_SIZE, BOARD_SIZE], 5)
+    # Oikea sivupalkki
+    sidebar = (BOARD_SIZE, 0, WIDTH - BOARD_SIZE, HEIGHT)
+    pygame.draw.rect(screen, SIDE_BAR_COLOR_DARK, sidebar)
+    pygame.draw.rect(screen, SIDE_BAR_COLOR_LIGHT, sidebar, 5)
 
 
 def draw_highlights(screen, selected, moves, grid):
-    # Korostaa valitun ruudun ja sen sallitut siirrot.
+    """Korostaa valitun ruudun ja sen sallitut siirrot.
 
-    # selected: olio, jolla on row ja col (esim. logic.Position), tai None
-    # moves:    lista (row, col)-pareja
-    # grid:     pelilauta, josta nähdään onko kohderuudussa nappula
-    
+    selected: olio, jolla on row ja col (esim. logic.Position), tai None
+    moves:    lista (row, col)-pareja
+    grid:     pelilauta, josta nähdään onko kohderuudussa nappula
+    """
     if selected is not None:
         rect = (selected.col * SQUARE_SIZE, selected.row * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE)
         pygame.draw.rect(screen, SELECT_COLOR, rect, 4)
 
     for row, col in moves:
-        x, y = col * SQUARE_SIZE, row * SQUARE_SIZE
-        center = (x + SQUARE_SIZE // 2, y + SQUARE_SIZE // 2)
+        center = (col * SQUARE_SIZE + SQUARE_SIZE // 2, row * SQUARE_SIZE + SQUARE_SIZE // 2)
         if grid[row][col] == "--":
-            pygame.draw.circle(screen, MOVE_COLOR, center, 16)
+            pygame.draw.circle(screen, MOVE_COLOR, center, MOVE_DOT_RADIUS)
         else:
-            pygame.draw.circle(screen, CAPTURE_COLOR, center, SQUARE_SIZE / 2, 5)
+            pygame.draw.circle(screen, CAPTURE_COLOR, center, CAPTURE_RING_RADIUS, CAPTURE_RING_WIDTH)

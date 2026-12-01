@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logic
 
 def check_passant(pos: logic.Position, target: logic.Position, piece_color):
@@ -23,7 +25,6 @@ def check_passant(pos: logic.Position, target: logic.Position, piece_color):
     direction = -1 if piece_color == "w" else 1
     return target.row == pos.row + direction and target.col == prev_target.col
 
-
 def needs_promotion(piece, target: logic.Position):
     return piece[1] == "p" and target.row == (0 if piece[0] == "w" else 7)
 
@@ -40,6 +41,8 @@ def can_promote(pos: logic.Position):
     # Jos musta pääsee alariville
     elif piece_color == "b" and pos.row == 7:
         return True
+    
+    return False
     
 def promote(pos: logic.Position, promote_to):
     piece_color = logic.board[pos.row][pos.col][0]

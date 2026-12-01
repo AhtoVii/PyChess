@@ -24,6 +24,17 @@ game_over = logic.GameResult.ONGOING  # Peli on käynnissä, tasapeli tai shakki
 promotion_pending = None   # (pos, target) kun korotusta odotetaan, muuten None
 promotion_rects = []       # [(pygame.Rect, "Q"), ...] klikkausalueet
 
+def reset_game():
+    global selected, valid_moves, captured_by, winner, game_over, promotion_pending, promotion_rects
+    selected = None
+    valid_moves = []
+    captured_by = {"w": [], "b": []}
+    winner = ""
+    game_over = logic.GameResult.ONGOING
+
+    promotion_pending = None
+    promotion_rects = []      
+
 def square_from_mouse(mouse_pos):
     x, y = mouse_pos
     if x >= board.BOARD_SIZE or y >= board.BOARD_SIZE:
@@ -51,7 +62,7 @@ def finish_move(pos, target, promote_to="Q"):
     # Syönti (tavallinen tai ohestalyönti)
     if taken != "--":
         captured_by[piece[0]].append(str(taken))
-    elif logic.pawn.check_passant(pos, target, piece[0]):
+    elif logic.is_en_passant(piece, pos, target):
         captured_by[piece[0]].append(str(logic.board[pos.row][target.col]))
 
     logic.move_piece(piece, pos, target, promote_to)  # Vaihtaa myös vuoron
@@ -116,7 +127,8 @@ def draw_promotion_choices():
 
     x = board.BOARD_SIZE + 25
     y = 500
-    color = logic.board[promotion_pending[1].row][promotion_pending[1].col][0]
+    pos = promotion_pending[0]
+    color = logic.board[pos.row][pos.col][0]
 
     board.draw_text(screen, font, "Valitse korotus:", (x, y - 40))
 
@@ -124,7 +136,7 @@ def draw_promotion_choices():
         rect = pygame.Rect(x + i * (board.SQUARE_SIZE + 10), y,
                            board.SQUARE_SIZE, board.SQUARE_SIZE)
         pygame.draw.rect(screen, (220, 220, 220), rect)
-        screen.blit(piece_images.IMAGES[f"{color}{kind}"], rect)
+        screen.blit(piece_images.get_image(f"{color}{kind}"), rect)
         promotion_rects.append((rect, kind))
 
 def handle_promotion_click(mouse_pos):
@@ -148,11 +160,18 @@ while running:
                 handle_promotion_click(event.pos)
             else:
                 handle_click(square_from_mouse(event.pos))
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            promotion_pending = None
+        
+        elif event.type == pygame.KEYDOWN and pygame.K_SPACE:
+            logic.reset_game()
+            reset_game()
 
     board.draw_board(screen)
     piece_images.draw_pieces(screen, logic.board)
     board.draw_highlights(screen, selected, valid_moves, logic.board)
     draw_sidebar()
+    draw_promotion_choices()
 
     pygame.display.flip()
     timer.tick(FPS)
