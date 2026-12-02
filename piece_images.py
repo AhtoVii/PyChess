@@ -75,7 +75,6 @@ def load_images():
     for key, url in zip(keys, urls.image_urls):
         images[key] = load_piece(url)
 
-
 # --- Haku ---
 def image_key(piece):
     """Muuttaa logiikan nappulakoodin (esim. 'wK') avaimeksi (väri, nimi)."""
@@ -85,7 +84,6 @@ def image_key(piece):
 def get_image(piece, small=False):
     """Palauttaa nappulan kuvan koodilla (esim. 'wQ'). small=True antaa sivupalkin kuvan."""
     return images[image_key(piece)][1 if small else 0]
-
 
 # --- Piirtäminen ---
 def draw_pieces(screen, grid):
@@ -99,7 +97,6 @@ def draw_pieces(screen, grid):
             offset_x, offset_y = OFFSETS.get(image_key(piece)[1], DEFAULT_OFFSET)
             screen.blit(get_image(piece),
                         (col * SQUARE_SIZE + offset_x, row * SQUARE_SIZE + offset_y))
-
 
 def draw_captured(screen, captured_pieces, position, per_row=8):
     """Piirtää syödyt nappulat pieninä kuvina riveihin."""

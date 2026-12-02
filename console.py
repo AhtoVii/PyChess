@@ -6,7 +6,6 @@ PIECE_TYPES = ["p", "R", "B", "N", "Q", "K"]
 def get_position_by_notation(notation):
     return logic.Position(8 - int(notation[1]), logic.LETTERS.index(notation[0]))
 
-
 def print_prompt():
     name = "Valkoinen" if logic.turn == logic.Turn.WHITE else "Musta"
     print(f"{(logic.move_count + 1) // 2}. {name}->", end=" ")

@@ -99,7 +99,6 @@ def handle_click(square):
     else:
         selected, valid_moves = None, []
 
-
 def draw_sidebar():
     x = board.BOARD_SIZE + 25
 
@@ -148,7 +147,6 @@ def handle_promotion_click(mouse_pos):
             promotion_pending = None
             finish_move(pos, target, kind)   # tee siirto ja vaihda vuoro
             return
-
 
 running = True
 while running:

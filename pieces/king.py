@@ -42,8 +42,6 @@ def can_castle(piece_color, side):
     pass_col = 5 if side == "king" else 3
     return not square_attacked_after_step(row, pass_col, piece_color)
 
-    return True
-
 # Siirrä kuningasta
 def move_king(pos: logic.Position, target: logic.Position):
     # Rivi- ja sarake-ero
@@ -56,7 +54,6 @@ def move_king(pos: logic.Position, target: logic.Position):
 def find_king(piece_color):
     row, col = np.argwhere(logic.board == f"{piece_color}K")[0]
     return logic.Position(int(row), int(col))
-
 
 # Tarkistetaan onko kuningas shakissa
 def king_in_check(king_pos: logic.Position, piece_color):

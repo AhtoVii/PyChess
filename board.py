@@ -18,7 +18,6 @@ LABEL_MARGIN = 8
 
 _font = None
 
-
 def get_font():
     """Luo fontin kerran ensimmäisellä käyttökerralla (pygame.init() on silloin jo kutsuttu)."""
     global _font
@@ -26,15 +25,12 @@ def get_font():
         _font = pygame.font.Font(None, 36)
     return _font
 
-
 def draw_text(screen, font, text, position, color="white"):
     """Piirtää tekstin annettuun kohtaan."""
     screen.blit(font.render(text, True, color), position)
 
-
 def square_color(row, col):
     return LIGHT_COLOR if (row + col) % 2 == 0 else DARK_COLOR
-
 
 def draw_board(screen):
     """Piirtää laudan, koordinaattimerkinnät ja sivupalkin."""
@@ -60,7 +56,6 @@ def draw_board(screen):
     sidebar = (BOARD_SIZE, 0, WIDTH - BOARD_SIZE, HEIGHT)
     pygame.draw.rect(screen, SIDE_BAR_COLOR_DARK, sidebar)
     pygame.draw.rect(screen, SIDE_BAR_COLOR_LIGHT, sidebar, 5)
-
 
 def draw_highlights(screen, selected, moves, grid):
     """Korostaa valitun ruudun ja sen sallitut siirrot.

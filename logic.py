@@ -22,7 +22,6 @@ def initial_board():
         ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"],
     ])
 
-
 class Turn(Enum):
     WHITE = 0
     BLACK = 1
@@ -37,7 +36,6 @@ class Position:
     row: int
     col: int
 
-# --- Pelitila ---
 board = initial_board()
 turn = Turn.WHITE
 move_count = 1
@@ -56,7 +54,6 @@ MOVE_RULES = {
 }
 
 def reset_game():
-    """Palauttaa koko pelitilan alkutilaan (uusi peli)."""
     global turn, move_count, previous_move
     board[:] = initial_board()
     turn = Turn.WHITE
@@ -70,14 +67,13 @@ def reset_game():
 def current_color():
     return "w" if turn == Turn.WHITE else "b"
 
-# --- Siirtosäännöt ---
 def can_move(target: Position, piece_color):
-    """Ruutu on tyhjä tai siinä on vastustajan nappula, joka ei ole kuningas."""
+    # Ruutu on tyhjä tai siinä on vastustajan nappula, joka ei ole kuningas
     square = board[target.row][target.col]
     return square == "--" or (square[0] != piece_color and square[1] != "K")
 
 def is_en_passant(piece, pos: Position, target: Position):
-    """Sotilas siirtyy vinoon tyhjään ruutuun (kutsu ennen siirron tekemistä)."""
+    #Sotilas siirtyy vinoon tyhjään ruutuun
     return piece[1] == "p" and pos.col != target.col and board[target.row][target.col] == "--"
 
 def follows_piece_rules(piece, pos: Position, target: Position):
@@ -97,14 +93,14 @@ def follows_piece_rules(piece, pos: Position, target: Position):
     return MOVE_RULES[kind](pos, target)
 
 def apply_move(piece, pos: Position, target: Position):
-    """Siirtää nappulan laudalla (myös ohestalyönnin poisto). Ei vaihda vuoroa."""
+    # Siirtää nappulan laudalla (myös ohestalyönnin poisto). Ei vaihda vuoroa
     if is_en_passant(piece, pos, target):
         board[pos.row][target.col] = "--"
     board[target.row][target.col] = piece
     board[pos.row][pos.col] = "--"
 
 def is_legal(piece, pos: Position, target: Position, piece_color):
-    """Kokeilee siirtoa ja kertoo, jäisikö oma kuningas shakkiin."""
+    # Kokeilee siirtoa ja kertoo, jäisikö oma kuningas shakkiin
     board_before = board.copy()
     try:
         apply_move(piece, pos, target)
@@ -123,9 +119,8 @@ def get_valid_moves(pos: Position):
             for col in range(8)
             if is_valid_move(pos, Position(row, col))]
 
-# --- Siirron suorittaminen ---
 def mark_rook_gone(color, row, col):
-    """Linnoitusoikeus menetetään, kun kulmatorni liikkuu tai se syödään."""
+    # Linnoitusoikeus menetetään, kun kulmatorni liikkuu tai se syödään.
     if row != (7 if color == "w" else 0):
         return
     if col == 0:
@@ -164,7 +159,6 @@ def move_piece(piece, pos: Position, target: Position, promote_to="Q"):
     turn = Turn.BLACK if turn == Turn.WHITE else Turn.WHITE
     move_count += 1
 
-# --- Pelin loppu ---
 def has_legal_moves(color):
     for (row, col), piece in np.ndenumerate(board):
         if piece[0] == color and get_valid_moves(Position(row, col)):
@@ -174,6 +168,8 @@ def has_legal_moves(color):
 def game_over(color):
     if has_legal_moves(color):
         return GameResult.ONGOING
+    
     if king.king_in_check(king.find_king(color), color):
         return GameResult.CHECKMATE
-    return GameResult.DRAW  # Patti
+    
+    return GameResult.DRAW
